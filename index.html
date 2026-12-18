@@ -6,6 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Le Solo Corner" />
+  <meta name="theme-color" content="#050709" />
   <title>Le Solo Corner — Speed & Time</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -260,13 +261,22 @@
       box-shadow: 0 0 10px rgba(74, 222, 128, 0.65);
       transition: background 0.3s ease, box-shadow 0.3s ease;
     }
-    .brand-dot.lost {
+    .brand-dot.holding {
       background: #f59e0b;
-      box-shadow: 0 0 8px rgba(245, 158, 11, 0.5);
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.65);
+      animation: dotPulse 1.4s ease-in-out infinite;
+    }
+    .brand-dot.lost {
+      background: #ef4444;
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.55);
     }
     .brand-dot.sim {
       background: #60a5fa;
       box-shadow: 0 0 10px rgba(96, 165, 250, 0.6);
+    }
+    @keyframes dotPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
     }
 
     .brand-name {
@@ -420,12 +430,20 @@
       width: 100%;
       line-height: 1;
     }
-    .speed-row .speed-unit {
+    .speed-num-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: baseline;
+      justify-content: center;
+    }
+    .speed-num-wrap .speed-unit {
       position: absolute;
-      right: 6%;
+      left: 100%;
       bottom: 12%;
+      margin-left: 8px;
       min-width: auto;
-      text-align: right;
+      text-align: left;
+      white-space: nowrap;
     }
 
     .speed-val {
@@ -787,6 +805,36 @@
       justify-content: center;
       gap: 10px;
       padding: 8px 6px 2px;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .app.clean-mode .bottom-nav {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+    }
+    .clean-toast {
+      position: absolute;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(8px);
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      z-index: 20;
+      white-space: nowrap;
+    }
+    .clean-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
     }
 
     .nav-pill {
@@ -849,13 +897,17 @@
 
         <div class="speed-hero">
           <div class="speed-row">
-            <span class="speed-val" id="kmhDisplay">0</span>
-            <span class="speed-unit">km/h</span>
+            <span class="speed-num-wrap">
+              <span class="speed-val" id="kmhDisplay">0</span>
+              <span class="speed-unit">km/h</span>
+            </span>
           </div>
           <div class="speed-divider"></div>
           <div class="speed-row">
-            <span class="speed-val" id="mphDisplay">0</span>
-            <span class="speed-unit">mph</span>
+            <span class="speed-num-wrap">
+              <span class="speed-val" id="mphDisplay">0</span>
+              <span class="speed-unit">mph</span>
+            </span>
           </div>
           <div class="gps-meta" id="gpsStatus">Waiting for GPS signal...</div>
         </div>
@@ -958,6 +1010,27 @@
               <button data-val="light">Day</button>
             </div>
           </div>
+          <div class="row-between">
+            <div>
+              <div class="row-label">Tunnel Hold</div>
+              <div class="row-desc">Hold last speed briefly, then show --</div>
+            </div>
+            <div class="seg" id="holdSeg">
+              <button data-val="10">10s</button>
+              <button data-val="15" class="active">15s</button>
+              <button data-val="30">30s</button>
+            </div>
+          </div>
+          <div class="row-between">
+            <div>
+              <div class="row-label">Clean Recording</div>
+              <div class="row-desc">Hide bottom bar (or double-tap Home)</div>
+            </div>
+            <div class="seg" id="cleanSeg">
+              <button data-val="off" class="active">Show</button>
+              <button data-val="on">Hide</button>
+            </div>
+          </div>
         </div>
 
         <div class="setting-card">
@@ -987,6 +1060,9 @@
         </div>
       </section>
     </main>
+
+    <!-- Clean Mode Toast -->
+    <div class="clean-toast" id="cleanToast"></div>
 
     <!-- Bottom Navigation -->
     <nav class="bottom-nav">
@@ -1217,6 +1293,8 @@
       theme: localStorage.getItem('lsc_theme') || 'dark',
       timeFormat: localStorage.getItem('lsc_timefmt') || '12',
       font: localStorage.getItem('lsc_font') || 'montserrat',
+      holdSeconds: Number(localStorage.getItem('lsc_hold_sec')) || 15,
+      cleanMode: localStorage.getItem('lsc_clean') === '1',
       tripNo: localStorage.getItem('lsc_trip_no') || '',
       tripOrigin: localStorage.getItem('lsc_trip_origin') || '',
       tripDest: localStorage.getItem('lsc_trip_dest') || '',
@@ -1226,11 +1304,34 @@
       tripSeat: localStorage.getItem('lsc_trip_seat') || '',
       demo: false,
       demoSpeed: 350,
-      lastKmh: 0,
-      smoothedKmh: 0
+      lastKmh: null,
+      smoothedKmh: null,
+      displayedKmh: null,
+      lastValidSpeedKmh: null,
+      lastValidGpsTime: 0,
+      lastCallbackTime: 0,
+      lastAccuracy: null,
+      gpsPhase: 'waiting'
     };
 
+    if (![10, 15, 30].includes(state.holdSeconds)) state.holdSeconds = 15;
     if (!TRAINS[state.train]) state.train = 'fuxing';
+
+    const GPS_CONFIG = {
+      MAX_ACCURACY_M: 80,
+      MAX_VALID_KMH: 420,
+      MAX_ACCEL_KMH_PER_S: 14,
+      SPIKE_WINDOW_S: 6,
+      EMA_TAU_S: 1.1,
+      HYSTERESIS_THRESHOLD: 0.65,
+      ZERO_DEADZONE_KMH: 2.2,
+      STALE_AFTER_MS: 4500,
+      WATCHDOG_RESTART_MS: 8500
+    };
+
+    const appEl = document.querySelector('.app');
+    const viewHomeEl = document.getElementById('view-home');
+    const cleanToastEl = document.getElementById('cleanToast');
 
     const kmhEl = document.getElementById('kmhDisplay');
     const mphEl = document.getElementById('mphDisplay');
@@ -1249,10 +1350,35 @@
       state.theme = t;
       document.documentElement.setAttribute('data-theme', t);
       localStorage.setItem('lsc_theme', t);
+      const themeMeta = document.querySelector('meta[name="theme-color"]');
+      if (themeMeta) themeMeta.setAttribute('content', t === 'dark' ? '#050709' : '#f4f6f8');
       document.querySelectorAll('#themeSeg button').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.val === t);
       });
       if (typeof updateSky === 'function') updateSky();
+    }
+
+    let cleanToastTimer = null;
+    function showCleanToast(msg) {
+      if (!cleanToastEl) return;
+      cleanToastEl.textContent = msg;
+      cleanToastEl.classList.add('show');
+      clearTimeout(cleanToastTimer);
+      cleanToastTimer = setTimeout(() => {
+        cleanToastEl.classList.remove('show');
+      }, 1900);
+    }
+
+    function applyCleanMode(enabled, silent = false) {
+      state.cleanMode = !!enabled;
+      localStorage.setItem('lsc_clean', state.cleanMode ? '1' : '0');
+      if (appEl) appEl.classList.toggle('clean-mode', state.cleanMode);
+      document.querySelectorAll('#cleanSeg button').forEach(btn => {
+        btn.classList.toggle('active', (btn.dataset.val === 'on') === state.cleanMode);
+      });
+      if (!silent) {
+        showCleanToast(state.cleanMode ? 'Clean mode · Double-tap to show bar' : 'Navigation bar visible');
+      }
     }
 
     function applyFont(f) {
@@ -1562,7 +1688,31 @@
       }
     }
 
-    function renderSpeed(kmh) {
+    function quantizeWithHysteresis(smoothed) {
+      if (smoothed === null || Number.isNaN(smoothed)) return null;
+      if (smoothed < GPS_CONFIG.ZERO_DEADZONE_KMH) return 0;
+      if (state.displayedKmh === null) {
+        return Math.max(0, Math.round(smoothed));
+      }
+      if (Math.abs(smoothed - state.displayedKmh) >= GPS_CONFIG.HYSTERESIS_THRESHOLD) {
+        return Math.max(0, Math.round(smoothed));
+      }
+      return state.displayedKmh;
+    }
+
+    function renderSpeed(kmh, isDimmed = false) {
+      kmhEl.classList.toggle('signal-lost', !!isDimmed);
+      mphEl.classList.toggle('signal-lost', !!isDimmed);
+
+      if (kmh === null || kmh === undefined || Number.isNaN(kmh)) {
+        kmhEl.textContent = '--';
+        mphEl.textContent = '--';
+        trainStage.classList.add('paused');
+        trainStage.style.setProperty('--sway-dur', '4.6s');
+        trainStage.style.setProperty('--bob-dur', '3.2s');
+        return;
+      }
+
       const clamped = Math.max(0, Math.round(kmh));
       const mph = Math.round(clamped * 0.621371);
       kmhEl.textContent = clamped;
@@ -1582,48 +1732,161 @@
     }
 
     let watchId = null;
-    function startGPS() {
+    function startGPS(preserveState = false) {
       if (!('geolocation' in navigator)) {
+        state.gpsPhase = 'unsupported';
         gpsStatusEl.textContent = 'GPS not supported in this browser';
         statusDot.className = 'brand-dot lost';
+        renderSpeed(null, true);
         return;
+      }
+      if (!preserveState) {
+        state.gpsPhase = 'waiting';
+        state.lastCallbackTime = Date.now();
+        statusDot.className = 'brand-dot holding';
+      } else {
+        state.lastCallbackTime = Date.now();
       }
       if (watchId !== null) navigator.geolocation.clearWatch(watchId);
       watchId = navigator.geolocation.watchPosition(
         (pos) => {
           if (state.demo) return;
-          if (typeof pos.coords.latitude === 'number' && typeof pos.coords.longitude === 'number') {
+          const now = Date.now();
+          state.lastCallbackTime = now;
+
+          const acc = typeof pos.coords.accuracy === 'number' ? pos.coords.accuracy : null;
+          state.lastAccuracy = acc;
+
+          if (typeof pos.coords.latitude === 'number' && typeof pos.coords.longitude === 'number' && (acc === null || acc <= 500)) {
             currentLat = pos.coords.latitude;
             currentLng = pos.coords.longitude;
             localStorage.setItem('lsc_lat', currentLat);
             localStorage.setItem('lsc_lng', currentLng);
             updateSky();
           }
+
           const mps = pos.coords.speed;
-          statusDot.className = 'brand-dot';
-          kmhEl.classList.remove('signal-lost');
-          mphEl.classList.remove('signal-lost');
-          if (mps === null || Number.isNaN(mps)) {
-            gpsStatusEl.textContent = `GPS locked · ±${Math.round(pos.coords.accuracy)}m`;
+          const hasValidAcc = acc === null || acc <= GPS_CONFIG.MAX_ACCURACY_M;
+          const hasSpeed = mps !== null && typeof mps === 'number' && !Number.isNaN(mps) && mps >= 0;
+
+          if (!hasValidAcc || !hasSpeed) {
+            // Do not accept coarse Wi-Fi/cell fixes or null speeds as live speed; let health watchdog transition cleanly.
+            if (state.gpsPhase === 'waiting') {
+              statusDot.className = 'brand-dot holding';
+              gpsStatusEl.textContent = !hasValidAcc && acc !== null
+                ? `Weak GPS · ±${Math.round(acc)}m`
+                : `Acquiring GPS speed...`;
+            }
             return;
           }
+
           const rawKmh = Math.max(0, mps * 3.6);
-          state.smoothedKmh = state.smoothedKmh === 0 ? rawKmh : state.smoothedKmh * 0.55 + rawKmh * 0.45;
+          if (rawKmh > GPS_CONFIG.MAX_VALID_KMH) {
+            return;
+          }
+
+          const dtSec = state.lastValidGpsTime > 0 ? Math.max(0.1, (now - state.lastValidGpsTime) / 1000) : null;
+          let acceptedKmh = rawKmh;
+
+          if (dtSec !== null && dtSec <= GPS_CONFIG.SPIKE_WINDOW_S && state.smoothedKmh !== null) {
+            const maxDelta = GPS_CONFIG.MAX_ACCEL_KMH_PER_S * dtSec;
+            const delta = rawKmh - state.smoothedKmh;
+            if (Math.abs(delta) > maxDelta) {
+              // Clamp sudden satellite spike/drop during continuous tracking
+              acceptedKmh = state.smoothedKmh + Math.sign(delta) * maxDelta;
+            }
+          }
+
+          if (state.smoothedKmh === null || dtSec === null || dtSec > GPS_CONFIG.SPIKE_WINDOW_S) {
+            state.smoothedKmh = acceptedKmh;
+          } else {
+            const alpha = 1 - Math.exp(-dtSec / GPS_CONFIG.EMA_TAU_S);
+            state.smoothedKmh = state.smoothedKmh * (1 - alpha) + acceptedKmh * alpha;
+          }
+
+          state.lastValidGpsTime = now;
+          state.lastValidSpeedKmh = state.smoothedKmh;
           state.lastKmh = state.smoothedKmh;
-          renderSpeed(state.smoothedKmh);
-          gpsStatusEl.textContent = `Live GPS · ±${Math.round(pos.coords.accuracy)}m`;
+          state.displayedKmh = quantizeWithHysteresis(state.smoothedKmh);
+          state.gpsPhase = 'live';
+
+          statusDot.className = 'brand-dot';
+          renderSpeed(state.displayedKmh, false);
+          gpsStatusEl.textContent = acc !== null
+            ? `Live GPS · ±${Math.round(acc)}m`
+            : 'Live GPS';
         },
         (err) => {
           if (state.demo) return;
-          statusDot.className = 'brand-dot lost';
-          kmhEl.classList.add('signal-lost');
-          mphEl.classList.add('signal-lost');
-          gpsStatusEl.textContent = err.code === 1
-            ? 'Location permission denied'
-            : 'Signal paused — holding last speed';
+          state.lastCallbackTime = Date.now();
+          if (err.code === 1) {
+            state.gpsPhase = 'denied';
+            statusDot.className = 'brand-dot lost';
+            renderSpeed(null, true);
+            gpsStatusEl.textContent = 'Location permission denied';
+            return;
+          }
+          if (state.lastValidGpsTime === 0) {
+            state.gpsPhase = 'lost';
+            statusDot.className = 'brand-dot lost';
+            renderSpeed(null, true);
+            gpsStatusEl.textContent = 'No GPS signal · Waiting...';
+          }
+          // Otherwise let evaluateGpsHealth() handle holding -> lost transition smoothly
         },
-        { enableHighAccuracy: true, maximumAge: 1000, timeout: 8000 }
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 6000 }
       );
+    }
+
+    function evaluateGpsHealth() {
+      if (state.demo || state.gpsPhase === 'denied' || state.gpsPhase === 'unsupported') return;
+      const now = Date.now();
+
+      // Watchdog: force Safari to re-engage location daemon if completely silent
+      if (state.lastCallbackTime > 0 && (now - state.lastCallbackTime) >= GPS_CONFIG.WATCHDOG_RESTART_MS) {
+        startGPS(true);
+      }
+
+      if (state.lastValidGpsTime === 0) {
+        if (state.lastCallbackTime > 0 && (now - state.lastCallbackTime) >= GPS_CONFIG.STALE_AFTER_MS) {
+          state.gpsPhase = 'lost';
+          statusDot.className = 'brand-dot lost';
+          renderSpeed(null, true);
+          gpsStatusEl.textContent = state.lastAccuracy && state.lastAccuracy > GPS_CONFIG.MAX_ACCURACY_M
+            ? `Weak GPS (±${Math.round(state.lastAccuracy)}m) · Waiting...`
+            : 'Searching for GPS signal...';
+        }
+        return;
+      }
+
+      const elapsed = now - state.lastValidGpsTime;
+      const holdMaxMs = state.holdSeconds * 1000;
+
+      if (elapsed >= GPS_CONFIG.STALE_AFTER_MS + holdMaxMs) {
+        state.gpsPhase = 'lost';
+        state.displayedKmh = null;
+        state.smoothedKmh = null;
+        statusDot.className = 'brand-dot lost';
+        renderSpeed(null, true);
+        gpsStatusEl.textContent = state.lastAccuracy && state.lastAccuracy > GPS_CONFIG.MAX_ACCURACY_M
+          ? `Weak GPS (±${Math.round(state.lastAccuracy)}m) · Waiting...`
+          : 'No GPS signal · Waiting...';
+      } else if (elapsed >= GPS_CONFIG.STALE_AFTER_MS) {
+        if (state.displayedKmh !== null && state.displayedKmh > 0) {
+          state.gpsPhase = 'holding';
+          const remain = Math.max(1, Math.ceil((GPS_CONFIG.STALE_AFTER_MS + holdMaxMs - elapsed) / 1000));
+          statusDot.className = 'brand-dot holding';
+          renderSpeed(state.displayedKmh, true);
+          gpsStatusEl.textContent = `Signal lost · Holding (${remain}s)`;
+        } else {
+          state.gpsPhase = 'lost';
+          state.displayedKmh = null;
+          state.smoothedKmh = null;
+          statusDot.className = 'brand-dot lost';
+          renderSpeed(null, true);
+          gpsStatusEl.textContent = 'No GPS signal · Waiting...';
+        }
+      }
     }
 
     document.querySelectorAll('.nav-btn').forEach(btn => {
@@ -1648,21 +1911,54 @@
       btn.addEventListener('click', () => applyTheme(btn.dataset.val));
     });
 
+    document.querySelectorAll('#holdSeg button').forEach(btn => {
+      btn.classList.toggle('active', Number(btn.dataset.val) === state.holdSeconds);
+      btn.addEventListener('click', () => {
+        state.holdSeconds = Number(btn.dataset.val) || 15;
+        localStorage.setItem('lsc_hold_sec', state.holdSeconds);
+        document.querySelectorAll('#holdSeg button').forEach(b => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    document.querySelectorAll('#cleanSeg button').forEach(btn => {
+      btn.addEventListener('click', () => applyCleanMode(btn.dataset.val === 'on', true));
+    });
+
+    // Double-tap Home view to toggle Clean Recording Mode (iOS touch + desktop dblclick)
+    if (viewHomeEl) {
+      let lastTapTime = 0;
+      viewHomeEl.addEventListener('touchend', (e) => {
+        if (e.touches.length > 0) return;
+        const now = Date.now();
+        if (now - lastTapTime < 320) {
+          lastTapTime = 0;
+          applyCleanMode(!state.cleanMode);
+        } else {
+          lastTapTime = now;
+        }
+      }, { passive: true });
+      viewHomeEl.addEventListener('dblclick', () => {
+        applyCleanMode(!state.cleanMode);
+      });
+    }
+
     document.querySelectorAll('#demoSeg button').forEach(btn => {
       btn.addEventListener('click', () => {
         state.demo = btn.dataset.val === 'on';
         document.querySelectorAll('#demoSeg button').forEach(b => b.classList.toggle('active', b === btn));
         demoControls.style.display = state.demo ? 'block' : 'none';
         if (state.demo) {
+          state.gpsPhase = 'demo';
           statusDot.className = 'brand-dot sim';
-          kmhEl.classList.remove('signal-lost');
-          mphEl.classList.remove('signal-lost');
           gpsStatusEl.textContent = 'Demo preview active';
-          renderSpeed(state.demoSpeed);
+          renderSpeed(state.demoSpeed, false);
         } else {
+          state.gpsPhase = 'waiting';
           gpsStatusEl.textContent = 'Waiting for GPS signal...';
-          renderSpeed(state.lastKmh);
-          startGPS();
+          statusDot.className = 'brand-dot holding';
+          renderSpeed(state.displayedKmh, state.displayedKmh === null);
+          startGPS(true);
+          evaluateGpsHealth();
         }
       });
     });
@@ -1671,7 +1967,7 @@
       state.demoSpeed = Number(simSlider.value);
       const mph = Math.round(state.demoSpeed * 0.621371);
       simReadout.textContent = `${state.demoSpeed} km/h · ${mph} mph`;
-      if (state.demo) renderSpeed(state.demoSpeed);
+      if (state.demo) renderSpeed(state.demoSpeed, false);
     });
 
     async function requestWakeLock() {
@@ -1682,11 +1978,15 @@
       } catch (e) {}
     }
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') requestWakeLock();
+      if (document.visibilityState === 'visible') {
+        requestWakeLock();
+        if (!state.demo) evaluateGpsHealth();
+      }
     });
 
     applyTheme(state.theme);
     applyFont(state.font);
+    applyCleanMode(state.cleanMode, true);
     renderTripInfo();
     buildTrainGrid();
     renderTrainStage();
@@ -1694,10 +1994,14 @@
     updateSky();
     setInterval(updateClock, 1000);
     setInterval(updateSky, 60000);
-    renderSpeed(0);
+    setInterval(evaluateGpsHealth, 1000);
+    renderSpeed(null, true);
     startGPS();
     requestWakeLock();
+
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
   </script>
 </body>
 </html>
-Displaying le_solo_corner_speedometer-v9.html.
