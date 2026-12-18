@@ -891,7 +891,7 @@
       #view-home {
         display: grid;
         grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.16fr);
-        grid-template-rows: auto auto minmax(86px, 1fr);
+        grid-template-rows: auto minmax(0, 1fr) auto;
         column-gap: 20px;
         row-gap: 6px;
         align-items: center;
@@ -922,7 +922,7 @@
         font-size: 10px;
       }
 
-      /* Right Column Row 1: Retained Banner (full right-column width, matching Trip Info & Stage) */
+      /* Right Column Row 1: Retained Banner (larger, feathered edges aligned with Trip Info) */
       .banner-card {
         grid-column: 2;
         grid-row: 1;
@@ -931,12 +931,21 @@
         margin: 0;
         align-self: start;
       }
+      .banner-card::after {
+        background:
+          linear-gradient(to bottom, var(--bg) 0%, transparent 10%, transparent 90%, var(--bg) 100%),
+          linear-gradient(to right, var(--bg) 0%, transparent 4.5%, transparent 95.5%, var(--bg) 100%);
+      }
       .banner-card img {
         width: 100%;
-        height: clamp(92px, 26vh, 122px);
+        height: clamp(102px, 28vh, 132px);
         aspect-ratio: auto;
         object-fit: cover;
         object-position: center 48%;
+        transform: scale(1.14);
+        transform-origin: center 48%;
+        -webkit-mask-image: none;
+        mask-image: none;
       }
 
       /* Right Column Row 2: Trip Info (roomy spacing, aligned -> and ·) */
@@ -1102,6 +1111,7 @@
         <div class="stage-wrap">
           <div class="stage" id="trainStage">
             <div class="sky-layer" id="skyLayer">
+              <svg class="sky-arc" id="skyArc" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
               <div class="celestial-body celestial-sun" id="sunBody" style="opacity:0;"></div>
               <div class="celestial-body celestial-moon" id="moonBody" style="opacity:0;"></div>
             </div>
@@ -1688,6 +1698,7 @@
 
     // ---- Offline Sunrise / Sunset & Moon Phase Calculator ----
     const skyMetaEl = document.getElementById('skyMeta');
+    const skyArcEl = document.getElementById('skyArc');
     const sunBodyEl = document.getElementById('sunBody');
     const moonBodyEl = document.getElementById('moonBody');
     const simTimeSlider = document.getElementById('simTimeSlider');
@@ -1807,6 +1818,37 @@
       `;
     }
 
+    function buildArcPath(xStart, xSpan, yBase, yPeak, tStart, tEnd) {
+      const steps = 32;
+      let d = '';
+      for (let i = 0; i <= steps; i++) {
+        const u = tStart + (tEnd - tStart) * (i / steps);
+        const x = xStart + u * xSpan;
+        const y = yBase - Math.sin(u * Math.PI) * yPeak;
+        d += `${i === 0 ? 'M' : 'L'} ${x.toFixed(2)} ${y.toFixed(2)} `;
+      }
+      return d.trim();
+    }
+
+    function renderSkyArc(isDay, t) {
+      if (!skyArcEl) return;
+      const xStart = isDay ? 8 : 10;
+      const xSpan  = isDay ? 84 : 80;
+      const yBase  = isDay ? 88 : 86;
+      const yPeak  = isDay ? 72 : 68;
+
+      const fullPath = buildArcPath(xStart, xSpan, yBase, yPeak, 0, 1);
+      const progPath = t > 0.005 ? buildArcPath(xStart, xSpan, yBase, yPeak, 0, t) : '';
+      const progStroke = isDay
+        ? 'rgba(250, 204, 21, 0.34)'
+        : (state.theme === 'dark' ? 'rgba(226, 232, 240, 0.32)' : 'rgba(71, 85, 105, 0.34)');
+
+      skyArcEl.innerHTML = `
+        <path d="${fullPath}" fill="none" stroke="var(--text-primary)" stroke-opacity="0.14" stroke-width="1.2" stroke-dasharray="2.5 4.5" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+        ${progPath ? `<path d="${progPath}" fill="none" stroke="${progStroke}" stroke-width="1.3" stroke-dasharray="2.5 4.5" stroke-linecap="round" vector-effect="non-scaling-stroke" />` : ''}
+      `;
+    }
+
     function updateSky() {
       const now = new Date();
       const curMin = (state.demo && simTimeMin >= 0)
@@ -1823,6 +1865,7 @@
         const yPct = 88 - Math.sin(t * Math.PI) * 72; // low -> high at noon -> low
         const isGolden = t < 0.16 || t > 0.84;
 
+        renderSkyArc(true, t);
         sunBodyEl.innerHTML = sunSVG(isGolden);
         sunBodyEl.style.left = `${xPct.toFixed(1)}%`;
         sunBodyEl.style.top = `${yPct.toFixed(1)}%`;
@@ -1838,6 +1881,7 @@
         const xPct = 10 + t * 80;
         const yPct = 86 - Math.sin(t * Math.PI) * 68;
 
+        renderSkyArc(false, t);
         moonBodyEl.innerHTML = moonSVG(moon.phase);
         moonBodyEl.style.left = `${xPct.toFixed(1)}%`;
         moonBodyEl.style.top = `${yPct.toFixed(1)}%`;
