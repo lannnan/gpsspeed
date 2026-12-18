@@ -236,7 +236,11 @@
       height: 100dvh;
       max-width: 560px;
       margin: 0 auto;
-      padding: env(safe-area-inset-top, 12px) 18px env(safe-area-inset-bottom, 14px);
+      padding:
+        max(env(safe-area-inset-top, 0px), 10px)
+        max(env(safe-area-inset-right, 0px), 18px)
+        max(env(safe-area-inset-bottom, 0px), 12px)
+        max(env(safe-area-inset-left, 0px), 18px);
     }
 
     /* Header */
@@ -348,7 +352,8 @@
     #view-home {
       justify-content: space-between;
       align-items: center;
-      padding: 4px 0 8px;
+      padding: 2px 0 8px;
+      touch-action: none;
     }
 
     /* Channel Banner between Top Bar and Clock — seamless feathered blend (no border/shadow) */
@@ -377,6 +382,7 @@
       display: block;
       width: 100%;
       height: auto;
+      max-height: 22dvh;
       aspect-ratio: 16 / 6.2;
       object-fit: cover;
       object-position: center 48%;
@@ -449,7 +455,7 @@
 
     .speed-val {
       font-family: var(--speed-font);
-      font-size: clamp(76px, 24vw, 134px);
+      font-size: clamp(68px, min(24vw, 14.5dvh), 124px);
       font-weight: 700;
       letter-spacing: -0.04em;
       font-variant-numeric: tabular-nums;
@@ -501,7 +507,7 @@
     .stage {
       position: relative;
       width: 100%;
-      height: 132px;
+      height: clamp(108px, 16.5dvh, 136px);
       border-radius: 0;
       border: none;
       background: transparent;
@@ -671,9 +677,10 @@
     /* Settings View */
     #view-settings {
       overflow-y: auto;
-      padding: 6px 2px 16px;
+      padding: 6px 2px 24px;
       gap: 16px;
       -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
     }
     #view-settings::-webkit-scrollbar {
       display: none;
@@ -798,27 +805,16 @@
       color: var(--text-primary);
     }
 
-    /* Bottom Navigation */
-    .bottom-nav {
-      flex-shrink: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      padding: 8px 6px 2px;
-      transition: opacity 0.25s ease, transform 0.25s ease;
-    }
-    .app.clean-mode .bottom-nav {
-      opacity: 0;
-      pointer-events: none;
-      transform: translateY(10px);
-    }
-    .clean-toast {
+    /* Long-pull Gesture Pill (Portrait only) */
+    .pull-pill {
       position: absolute;
-      bottom: 22px;
       left: 50%;
-      transform: translateX(-50%) translateY(8px);
-      padding: 7px 14px;
+      transform: translateX(-50%) translateY(6px);
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      padding: 8px 16px;
       border-radius: 999px;
       background: var(--surface);
       border: 1px solid var(--border);
@@ -829,58 +825,51 @@
       box-shadow: var(--shadow);
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.25s ease, transform 0.25s ease;
-      z-index: 20;
+      transition: opacity 0.18s ease, transform 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+      z-index: 30;
       white-space: nowrap;
     }
-    .clean-toast.show {
+    .pull-pill.pos-bottom {
+      bottom: max(env(safe-area-inset-bottom, 0px), 14px);
+    }
+    .pull-pill.pos-top {
+      top: max(env(safe-area-inset-top, 0px), 44px);
+      transform: translateX(-50%) translateY(-6px);
+    }
+    .pull-pill.visible {
       opacity: 1;
       transform: translateX(-50%) translateY(0);
     }
-
-    .nav-pill {
-      display: inline-flex;
-      align-items: center;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 4px;
-      box-shadow: var(--shadow);
+    .pull-pill.ready {
+      color: var(--text-primary);
+      border-color: rgba(74, 222, 128, 0.55);
+    }
+    .pull-track {
+      width: 96px;
+      height: 2.5px;
+      border-radius: 99px;
+      background: var(--border);
+      overflow: hidden;
+    }
+    .pull-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: 99px;
+      background: var(--text-secondary);
+      transition: background 0.18s ease;
+    }
+    .pull-pill.ready .pull-fill {
+      background: #4ade80;
     }
 
-    .nav-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 9px 22px;
-      border-radius: 999px;
-      border: none;
-      background: transparent;
-      color: var(--text-secondary);
-      font-family: inherit;
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 0.06em;
-      cursor: pointer;
-      transition: all 0.22s ease;
-    }
-    .nav-btn svg {
-      width: 15px;
-      height: 15px;
-    }
-    .nav-btn.active {
-      background: var(--pill-active);
-      color: var(--pill-active-text);
-    }
-
-    /* Landscape Phone Cockpit Layout (keep portrait unchanged) */
+    /* Landscape Phone Cockpit Layout (Display-only mode, portrait layout unchanged) */
     @media (orientation: landscape) and (max-height: 560px) {
       .app {
         max-width: min(980px, 100vw);
         padding:
           max(env(safe-area-inset-top, 0px), 8px)
           max(env(safe-area-inset-right, 0px), 20px)
-          max(env(safe-area-inset-bottom, 0px), 8px)
+          max(env(safe-area-inset-bottom, 0px), 10px)
           max(env(safe-area-inset-left, 0px), 20px);
       }
 
@@ -895,7 +884,7 @@
         column-gap: 20px;
         row-gap: 6px;
         align-items: center;
-        padding: 2px 0 0;
+        padding: 2px 0 4px;
       }
 
       /* Left Column: Speed Hero */
@@ -938,7 +927,8 @@
       }
       .banner-card img {
         width: 100%;
-        height: clamp(102px, 28vh, 132px);
+        max-height: none;
+        height: clamp(92px, 26dvh, 128px);
         aspect-ratio: auto;
         object-fit: cover;
         object-position: center 48%;
@@ -983,7 +973,7 @@
         padding: 0;
       }
       .stage {
-        height: clamp(86px, 24.5vh, 106px);
+        height: clamp(82px, 24dvh, 106px);
       }
       .sky-layer {
         inset: -12px 0 30px 0;
@@ -1028,41 +1018,8 @@
         pointer-events: none;
       }
 
-      /* Auto-hide bottom bar in landscape Home; overlay on double-tap, visible in Settings */
-      .app:not(.in-settings):not(.landscape-nav-open) .bottom-nav {
-        height: 0;
-        padding: 0;
-        margin: 0;
-        opacity: 0;
-        overflow: hidden;
-        pointer-events: none;
-      }
-      .app.landscape-nav-open:not(.in-settings) .bottom-nav,
-      .app.in-settings .bottom-nav {
-        height: auto;
-        opacity: 1;
-        pointer-events: auto;
-        overflow: visible;
-      }
-      .app.landscape-nav-open:not(.in-settings) .bottom-nav {
-        position: absolute;
-        bottom: max(env(safe-area-inset-bottom, 0px), 8px);
-        left: 50%;
-        transform: translateX(-50%);
-        padding: 0;
-        z-index: 25;
-      }
-      .app.in-settings .bottom-nav {
-        transform: none;
-      }
-
-      /* Settings 2-column grid in landscape */
-      #view-settings {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        align-items: start;
-        gap: 12px;
-        padding: 4px 2px 12px;
+      .pull-pill {
+        display: none !important;
       }
     }
   </style>
@@ -1216,16 +1173,7 @@
               <button data-val="30">30s</button>
             </div>
           </div>
-          <div class="row-between">
-            <div>
-              <div class="row-label">Clean Recording</div>
-              <div class="row-desc">Hide bottom bar (or double-tap Home)</div>
-            </div>
-            <div class="seg" id="cleanSeg">
-              <button data-val="off" class="active">Show</button>
-              <button data-val="on">Hide</button>
-            </div>
-          </div>
+          <div class="field-hint">Portrait: long-swipe up from Home to open Settings · pull down long from top to return.</div>
         </div>
 
         <div class="setting-card">
@@ -1256,28 +1204,11 @@
       </section>
     </main>
 
-    <!-- Clean Mode Toast -->
-    <div class="clean-toast" id="cleanToast"></div>
-
-    <!-- Bottom Navigation -->
-    <nav class="bottom-nav">
-      <div class="nav-pill">
-        <button class="nav-btn active" data-view="home">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 10.5 12 3l9 7.5"></path>
-            <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"></path>
-          </svg>
-          <span>Home</span>
-        </button>
-        <button class="nav-btn" data-view="settings">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="3"></circle>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-          </svg>
-          <span>Settings</span>
-        </button>
-      </div>
-    </nav>
+    <!-- Long-pull Gesture Pill (Portrait only) -->
+    <div class="pull-pill pos-bottom" id="pullPill">
+      <span id="pullText">↑ Keep pulling for Settings</span>
+      <div class="pull-track"><div class="pull-fill" id="pullFill"></div></div>
+    </div>
   </div>
 
   <script>
@@ -1489,7 +1420,7 @@
       timeFormat: localStorage.getItem('lsc_timefmt') || '12',
       font: localStorage.getItem('lsc_font') || 'montserrat',
       holdSeconds: Number(localStorage.getItem('lsc_hold_sec')) || 15,
-      cleanMode: localStorage.getItem('lsc_clean') === '1',
+      activeView: 'home',
       tripNo: localStorage.getItem('lsc_trip_no') || '',
       tripOrigin: localStorage.getItem('lsc_trip_origin') || '',
       tripDest: localStorage.getItem('lsc_trip_dest') || '',
@@ -1524,9 +1455,11 @@
       WATCHDOG_RESTART_MS: 8500
     };
 
-    const appEl = document.querySelector('.app');
     const viewHomeEl = document.getElementById('view-home');
-    const cleanToastEl = document.getElementById('cleanToast');
+    const viewSettingsEl = document.getElementById('view-settings');
+    const pullPillEl = document.getElementById('pullPill');
+    const pullTextEl = document.getElementById('pullText');
+    const pullFillEl = document.getElementById('pullFill');
 
     const kmhEl = document.getElementById('kmhDisplay');
     const mphEl = document.getElementById('mphDisplay');
@@ -1551,29 +1484,6 @@
         btn.classList.toggle('active', btn.dataset.val === t);
       });
       if (typeof updateSky === 'function') updateSky();
-    }
-
-    let cleanToastTimer = null;
-    function showCleanToast(msg) {
-      if (!cleanToastEl) return;
-      cleanToastEl.textContent = msg;
-      cleanToastEl.classList.add('show');
-      clearTimeout(cleanToastTimer);
-      cleanToastTimer = setTimeout(() => {
-        cleanToastEl.classList.remove('show');
-      }, 1900);
-    }
-
-    function applyCleanMode(enabled, silent = false) {
-      state.cleanMode = !!enabled;
-      localStorage.setItem('lsc_clean', state.cleanMode ? '1' : '0');
-      if (appEl) appEl.classList.toggle('clean-mode', state.cleanMode);
-      document.querySelectorAll('#cleanSeg button').forEach(btn => {
-        btn.classList.toggle('active', (btn.dataset.val === 'on') === state.cleanMode);
-      });
-      if (!silent) {
-        showCleanToast(state.cleanMode ? 'Clean mode · Double-tap to show bar' : 'Navigation bar visible');
-      }
     }
 
     function applyFont(f) {
@@ -2181,19 +2091,153 @@
       }
     }
 
-    document.querySelectorAll('.nav-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const target = btn.dataset.view;
-        document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b === btn));
-        document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === `view-${target}`));
-        if (appEl) {
-          appEl.classList.toggle('in-settings', target === 'settings');
-          if (target === 'home') {
-            appEl.classList.remove('landscape-nav-open');
-          }
-        }
+    function switchView(target) {
+      state.activeView = target;
+      document.querySelectorAll('.view').forEach(v => {
+        v.style.transition = '';
+        v.style.transform = '';
+        v.classList.toggle('active', v.id === `view-${target}`);
       });
-    });
+      if (target === 'settings' && viewSettingsEl) {
+        viewSettingsEl.scrollTop = 0;
+      }
+    }
+
+    // Portrait-only long-pull navigation:
+    // - On Home: long swipe UP (bottom -> top) opens Settings
+    // - On Settings (from top): long pull DOWN (top -> bottom) returns to Home
+    // - Landscape: pure display-only mode (gestures disabled & forced to Home)
+    const landscapeMq = window.matchMedia('(orientation: landscape) and (max-height: 560px)');
+    function enforceLandscapeDisplay() {
+      if (landscapeMq.matches && state.activeView !== 'home') {
+        switchView('home');
+      }
+    }
+    if (landscapeMq.addEventListener) {
+      landscapeMq.addEventListener('change', enforceLandscapeDisplay);
+    } else if (landscapeMq.addListener) {
+      landscapeMq.addListener(enforceLandscapeDisplay);
+    }
+
+    const PULL_DEADZONE_PX = 48;
+    function getPullThresholdPx() {
+      return Math.round(Math.max(155, Math.min(210, window.innerHeight * 0.23)));
+    }
+
+    let pullState = null;
+
+    function resetPullVisuals() {
+      [viewHomeEl, viewSettingsEl].forEach(el => {
+        if (!el) return;
+        el.style.transition = '';
+        el.style.transform = '';
+      });
+      if (pullPillEl) {
+        pullPillEl.classList.remove('visible', 'ready');
+      }
+      if (pullFillEl) {
+        pullFillEl.style.width = '0%';
+      }
+    }
+
+    document.addEventListener('touchstart', (e) => {
+      if (landscapeMq.matches || e.touches.length !== 1) {
+        pullState = null;
+        return;
+      }
+      const target = e.target;
+      if (target && target.closest && target.closest('input, textarea, select, button')) {
+        pullState = null;
+        return;
+      }
+      const t = e.touches[0];
+      pullState = {
+        startX: t.clientX,
+        startY: t.clientY,
+        active: false,
+        cancelled: false,
+        view: state.activeView,
+        startedAtTop: state.activeView === 'settings' && viewSettingsEl ? viewSettingsEl.scrollTop <= 2 : true
+      };
+    }, { passive: true });
+
+    document.addEventListener('touchmove', (e) => {
+      if (!pullState || pullState.cancelled || landscapeMq.matches || e.touches.length !== 1) return;
+      const t = e.touches[0];
+      const dx = t.clientX - pullState.startX;
+      const dy = t.clientY - pullState.startY; // negative = swipe up, positive = swipe down
+
+      // If user moves mostly horizontally before engaging, cancel gesture
+      if (!pullState.active && Math.abs(dx) > 28 && Math.abs(dx) > Math.abs(dy)) {
+        pullState.cancelled = true;
+        return;
+      }
+
+      const isHomePullUp = pullState.view === 'home' && dy < 0;
+      const isSettingsPullDown = pullState.view === 'settings' && pullState.startedAtTop && dy > 0;
+
+      if (!isHomePullUp && !isSettingsPullDown) {
+        if (pullState.active) {
+          resetPullVisuals();
+          pullState.active = false;
+        }
+        return;
+      }
+
+      const dist = Math.abs(dy);
+      if (Math.abs(dy) < Math.abs(dx) * 1.15) return;
+
+      // Prevent iOS Safari rubber-band / pull-to-refresh once vertical pull begins
+      if (dist > 6) {
+        e.preventDefault();
+      }
+
+      if (dist <= PULL_DEADZONE_PX) {
+        return; // Ordinary light swipe does nothing
+      }
+
+      pullState.active = true;
+
+      const threshold = getPullThresholdPx();
+      const activeDist = dist - PULL_DEADZONE_PX;
+      const activeSpan = Math.max(60, threshold - PULL_DEADZONE_PX);
+      const progress = Math.max(0, Math.min(1, activeDist / activeSpan));
+      const dampedShift = Math.min(24, activeDist * 0.14) * (isHomePullUp ? -1 : 1);
+
+      const activeEl = pullState.view === 'home' ? viewHomeEl : viewSettingsEl;
+      if (activeEl) {
+        activeEl.style.transition = 'none';
+        activeEl.style.transform = `translateY(${dampedShift.toFixed(1)}px)`;
+      }
+
+      if (pullPillEl && pullTextEl && pullFillEl) {
+        pullPillEl.classList.toggle('pos-bottom', isHomePullUp);
+        pullPillEl.classList.toggle('pos-top', isSettingsPullDown);
+        pullPillEl.classList.add('visible');
+        pullPillEl.classList.toggle('ready', progress >= 1);
+        pullFillEl.style.width = `${Math.round(progress * 100)}%`;
+        if (isHomePullUp) {
+          pullTextEl.textContent = progress >= 1 ? '↑ Release for Settings' : '↑ Keep pulling for Settings';
+        } else {
+          pullTextEl.textContent = progress >= 1 ? '↓ Release for Home' : '↓ Keep pulling for Home';
+        }
+      }
+      pullState.ready = progress >= 1;
+    }, { passive: false });
+
+    function finishPull() {
+      if (!pullState) return;
+      const shouldSwitch = pullState.active && pullState.ready && !landscapeMq.matches;
+      const fromView = pullState.view;
+      pullState = null;
+      resetPullVisuals();
+      if (shouldSwitch) {
+        switchView(fromView === 'home' ? 'settings' : 'home');
+      }
+    }
+
+    document.addEventListener('touchend', finishPull, { passive: true });
+    document.addEventListener('touchcancel', finishPull, { passive: true });
 
     document.querySelectorAll('#timeFormatSeg button').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.val === state.timeFormat);
@@ -2217,37 +2261,6 @@
         document.querySelectorAll('#holdSeg button').forEach(b => b.classList.toggle('active', b === btn));
       });
     });
-
-    document.querySelectorAll('#cleanSeg button').forEach(btn => {
-      btn.addEventListener('click', () => applyCleanMode(btn.dataset.val === 'on', true));
-    });
-
-    // Double-tap Home view: in landscape toggle overlay nav bar; in portrait toggle Clean Mode
-    const landscapeMq = window.matchMedia('(orientation: landscape) and (max-height: 560px)');
-    function toggleHomeBar() {
-      if (landscapeMq.matches && appEl) {
-        const opened = appEl.classList.toggle('landscape-nav-open');
-        showCleanToast(opened ? 'Nav bar visible · Double-tap to hide' : 'Bottom bar hidden');
-      } else {
-        applyCleanMode(!state.cleanMode);
-      }
-    }
-    if (viewHomeEl) {
-      let lastTapTime = 0;
-      viewHomeEl.addEventListener('touchend', (e) => {
-        if (e.touches.length > 0) return;
-        const now = Date.now();
-        if (now - lastTapTime < 320) {
-          lastTapTime = 0;
-          toggleHomeBar();
-        } else {
-          lastTapTime = now;
-        }
-      }, { passive: true });
-      viewHomeEl.addEventListener('dblclick', () => {
-        toggleHomeBar();
-      });
-    }
 
     document.querySelectorAll('#demoSeg button').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -2293,7 +2306,7 @@
 
     applyTheme(state.theme);
     applyFont(state.font);
-    applyCleanMode(state.cleanMode, true);
+    enforceLandscapeDisplay();
     renderTripInfo();
     buildTrainGrid();
     renderTrainStage();
