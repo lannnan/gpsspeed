@@ -595,8 +595,8 @@
       height: 46px;
     }
     .celestial-moon {
-      width: 42px;
-      height: 42px;
+      width: 56px;
+      height: 56px;
     }
     .sky-meta {
       font-size: 9.5px;
@@ -997,8 +997,8 @@
         height: 36px;
       }
       .celestial-moon {
-        width: 32px;
-        height: 32px;
+        width: 44px;
+        height: 44px;
       }
       .train-rig {
         width: 238px;
@@ -1788,32 +1788,95 @@
       `;
     }
 
-    // Minimal realistic Moon Phase SVG using curved path over disc
+    // Realistic vector Moon Phase SVG with lunar maria, 3D-shaded craters & shaped moonlight glow
     function moonSVG(phase) {
-      const litColor = state.theme === 'dark' ? '#e2e8f0' : '#475569';
-      const darkColor = state.theme === 'dark' ? 'rgba(226,232,240,0.14)' : 'rgba(71,85,105,0.14)';
-      // Determine crescent/gibbous sweep
-      const r = 9;
-      const cx = 16, cy = 16;
-      const isWaxing = phase <= 0.5;
-      const p = isWaxing ? phase * 2 : (1 - phase) * 2; // 0 (new) -> 1 (full)
-      const rx = Math.abs(Math.cos(p * Math.PI)) * r;
-      const innerSweep = p < 0.5 ? (isWaxing ? 0 : 1) : (isWaxing ? 1 : 0);
-      const outerSweep = isWaxing ? 1 : 0;
+      const isDark = state.theme === 'dark';
+      const litLight = isDark ? '#f8fafc' : '#64748b';
+      const litMid   = isDark ? '#e2e8f0' : '#475569';
+      const litEdge  = isDark ? '#cbd5e1' : '#334155';
+      const darkColor = isDark ? 'rgba(226, 232, 240, 0.09)' : 'rgba(71, 85, 105, 0.09)';
+      const darkRim   = isDark ? 'rgba(226, 232, 240, 0.22)' : 'rgba(71, 85, 105, 0.20)';
+      const haloColor = isDark ? 'rgba(191, 219, 254, 0.16)' : 'rgba(100, 116, 139, 0.12)';
+      const glowColor = isDark ? 'rgba(226, 232, 240, 0.58)' : 'rgba(71, 85, 105, 0.34)';
+      const mariaColor  = isDark ? 'rgba(100, 116, 139, 0.24)' : 'rgba(15, 23, 42, 0.16)';
+      const craterShade = isDark ? 'rgba(71, 85, 105, 0.42)'   : 'rgba(15, 23, 42, 0.30)';
+      const craterRim   = isDark ? 'rgba(255, 255, 255, 0.55)' : 'rgba(241, 245, 249, 0.35)';
 
-      if (phase < 0.03 || phase > 0.97) {
-        // New moon (subtle ring)
-        return `<svg viewBox="0 0 32 32" width="100%" height="100%"><circle cx="${cx}" cy="${cy}" r="${r}" fill="${darkColor}" stroke="${litColor}" stroke-width="0.8" opacity="0.55"/></svg>`;
+      const r = 11.5;
+      const cx = 20, cy = 20;
+      const isNew  = phase < 0.03 || phase > 0.97;
+      const isFull = phase > 0.47 && phase < 0.53;
+
+      let litShape = '';
+      if (isFull) {
+        litShape = `<circle cx="${cx}" cy="${cy}" r="${r}"/>`;
+      } else if (!isNew) {
+        const isWaxing = phase <= 0.5;
+        const p = isWaxing ? phase * 2 : (1 - phase) * 2;
+        const rx = Math.abs(Math.cos(p * Math.PI)) * r;
+        const innerSweep = p < 0.5 ? (isWaxing ? 0 : 1) : (isWaxing ? 1 : 0);
+        const outerSweep = isWaxing ? 1 : 0;
+        const d = `M ${cx} ${cy - r} A ${r} ${r} 0 0 ${outerSweep} ${cx} ${cy + r} A ${rx.toFixed(3)} ${r} 0 0 ${innerSweep} ${cx} ${cy - r} Z`;
+        litShape = `<path d="${d}"/>`;
       }
-      if (phase > 0.47 && phase < 0.53) {
-        // Full moon
-        return `<svg viewBox="0 0 32 32" width="100%" height="100%"><circle cx="${cx}" cy="${cy}" r="${r + 3}" fill="${litColor}" opacity="0.16"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="${litColor}"/></svg>`;
-      }
-      const d = `M ${cx} ${cy - r} A ${r} ${r} 0 0 ${outerSweep} ${cx} ${cy + r} A ${rx} ${r} 0 0 ${innerSweep} ${cx} ${cy - r} Z`;
+
+      const craters = [
+        [14.2, 16.5, 1.8], [16.2, 24.6, 2.0], [13.0, 21.2, 1.1],
+        [19.5, 14.0, 1.4], [20.4, 21.2, 2.2], [18.3, 26.8, 1.2],
+        [25.6, 16.2, 1.9], [27.0, 22.0, 1.5], [24.0, 25.8, 1.3],
+        [26.5, 12.8, 1.0]
+      ];
+      const craterSvg = craters.map(([x, y, cr]) => `
+        <circle cx="${x}" cy="${y}" r="${cr}" fill="${craterShade}"/>
+        <path d="M ${(x - cr * 0.72).toFixed(2)} ${(y + cr * 0.58).toFixed(2)} A ${cr} ${cr} 0 0 0 ${(x + cr * 0.72).toFixed(2)} ${(y - cr * 0.58).toFixed(2)}" fill="none" stroke="${craterRim}" stroke-width="0.45" stroke-linecap="round"/>
+      `).join('');
+
+      const mariaSvg = `
+        <ellipse cx="16.5" cy="17.0" rx="3.8" ry="2.6" fill="${mariaColor}" transform="rotate(-20 16.5 17.0)"/>
+        <ellipse cx="24.0" cy="18.6" rx="3.4" ry="2.7" fill="${mariaColor}" transform="rotate(15 24.0 18.6)"/>
+        <ellipse cx="18.6" cy="24.5" rx="3.1" ry="1.9" fill="${mariaColor}" transform="rotate(10 18.6 24.5)"/>
+      `;
+
       return `
-        <svg viewBox="0 0 32 32" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
-          <circle cx="${cx}" cy="${cy}" r="${r}" fill="${darkColor}"/>
-          <path d="${d}" fill="${litColor}"/>
+        <svg viewBox="0 0 40 40" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" style="overflow:visible;">
+          <defs>
+            <radialGradient id="lsc-moon-halo" cx="50%" cy="50%" r="50%">
+              <stop offset="48%" stop-color="${haloColor}"/>
+              <stop offset="100%" stop-color="transparent"/>
+            </radialGradient>
+            <radialGradient id="lsc-moon-grad" cx="42%" cy="38%" r="65%">
+              <stop offset="0%" stop-color="${litLight}"/>
+              <stop offset="65%" stop-color="${litMid}"/>
+              <stop offset="100%" stop-color="${litEdge}"/>
+            </radialGradient>
+            <filter id="lsc-moon-glow" x="-60%" y="-60%" width="220%" height="220%">
+              <feGaussianBlur stdDeviation="2.3"/>
+            </filter>
+            ${litShape ? `<clipPath id="lsc-moon-lit-clip">${litShape}</clipPath>` : ''}
+          </defs>
+
+          <!-- Ambient moonlight aura -->
+          <circle cx="${cx}" cy="${cy}" r="${isFull ? 19.5 : 17.5}" fill="url(#lsc-moon-halo)" opacity="${isNew ? '0.45' : '1'}"/>
+
+          <!-- Unlit earthshine sphere + delicate rim -->
+          <circle cx="${cx}" cy="${cy}" r="${r}" fill="${darkColor}" stroke="${darkRim}" stroke-width="${isNew ? '0.85' : '0.45'}"/>
+          ${isNew ? `<g opacity="0.28">${mariaSvg}${craterSvg}</g>` : ''}
+
+          ${litShape ? `
+            <!-- Soft glow radiating directly from the lit crescent/disc -->
+            <g fill="${glowColor}" filter="url(#lsc-moon-glow)" opacity="${isFull ? '0.85' : '0.78'}">
+              ${litShape}
+            </g>
+            <!-- Lit lunar surface -->
+            <g fill="url(#lsc-moon-grad)">
+              ${litShape}
+            </g>
+            <!-- Maria & 3D craters clipped cleanly to lit portion -->
+            <g clip-path="url(#lsc-moon-lit-clip)">
+              ${mariaSvg}
+              ${craterSvg}
+            </g>
+          ` : ''}
         </svg>
       `;
     }
