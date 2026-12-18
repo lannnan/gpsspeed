@@ -922,20 +922,21 @@
         font-size: 10px;
       }
 
-      /* Right Column Row 1: Retained Banner (compact) */
+      /* Right Column Row 1: Retained Banner (full right-column width, matching Trip Info & Stage) */
       .banner-card {
         grid-column: 2;
         grid-row: 1;
-        width: fit-content;
+        width: 100%;
         max-width: 100%;
-        margin: 0 auto;
+        margin: 0;
         align-self: start;
       }
       .banner-card img {
-        width: auto;
-        max-width: 100%;
-        height: clamp(54px, 17.5vh, 76px);
-        aspect-ratio: 16 / 6.0;
+        width: 100%;
+        height: clamp(92px, 26vh, 122px);
+        aspect-ratio: auto;
+        object-fit: cover;
+        object-position: center 48%;
       }
 
       /* Right Column Row 2: Trip Info (roomy spacing, aligned -> and ·) */
