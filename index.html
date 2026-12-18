@@ -104,9 +104,9 @@
       flex: 1;
       min-width: 0;
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 18px minmax(0, 1fr);
-      row-gap: 4px;
-      column-gap: 6px;
+      grid-template-columns: minmax(0, 1fr) 22px minmax(0, 1.08fr);
+      row-gap: 6px;
+      column-gap: 8px;
       align-items: baseline;
     }
     .trip-cell-left {
@@ -129,19 +129,20 @@
     .trip-row-top {
       font-size: 12.5px;
       font-weight: 600;
-      letter-spacing: 0.03em;
+      letter-spacing: 0.055em;
       color: var(--text-primary);
     }
     .trip-opt {
       font-size: 11px;
       font-weight: 500;
+      letter-spacing: 0.03em;
       color: var(--text-secondary);
-      margin-left: 4px;
+      margin-left: 6px;
     }
     .trip-row-bottom {
       font-size: 11.5px;
       font-weight: 500;
-      letter-spacing: 0.02em;
+      letter-spacing: 0.045em;
       color: var(--text-secondary);
       font-variant-numeric: tabular-nums;
     }
@@ -870,6 +871,189 @@
     .nav-btn.active {
       background: var(--pill-active);
       color: var(--pill-active-text);
+    }
+
+    /* Landscape Phone Cockpit Layout (keep portrait unchanged) */
+    @media (orientation: landscape) and (max-height: 560px) {
+      .app {
+        max-width: min(980px, 100vw);
+        padding:
+          max(env(safe-area-inset-top, 0px), 8px)
+          max(env(safe-area-inset-right, 0px), 20px)
+          max(env(safe-area-inset-bottom, 0px), 8px)
+          max(env(safe-area-inset-left, 0px), 20px);
+      }
+
+      .top-bar {
+        padding: 2px 2px 4px;
+      }
+
+      #view-home {
+        display: grid;
+        grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.16fr);
+        grid-template-rows: auto auto minmax(86px, 1fr);
+        column-gap: 20px;
+        row-gap: 6px;
+        align-items: center;
+        padding: 2px 0 0;
+      }
+
+      /* Left Column: Speed Hero */
+      .speed-hero {
+        grid-column: 1;
+        grid-row: 1 / 4;
+        align-self: center;
+        margin: 0;
+        gap: 5px;
+      }
+      .speed-val {
+        font-size: clamp(46px, 16.5vh, 86px);
+      }
+      .speed-unit {
+        font-size: clamp(12px, 3.6vh, 18px);
+        min-width: 44px;
+      }
+      .speed-divider {
+        width: 82px;
+        margin: 2px 0;
+      }
+      .gps-meta {
+        margin-top: 3px;
+        font-size: 10px;
+      }
+
+      /* Right Column Row 1: Retained Banner (compact) */
+      .banner-card {
+        grid-column: 2;
+        grid-row: 1;
+        width: fit-content;
+        max-width: 100%;
+        margin: 0 auto;
+        align-self: start;
+      }
+      .banner-card img {
+        width: auto;
+        max-width: 100%;
+        height: clamp(54px, 17.5vh, 76px);
+        aspect-ratio: 16 / 6.0;
+      }
+
+      /* Right Column Row 2: Trip Info (roomy spacing, aligned -> and ·) */
+      .trip-info {
+        grid-column: 2;
+        grid-row: 2;
+        max-width: 100%;
+        padding: 10px 16px;
+        gap: 16px;
+        align-self: center;
+      }
+      .trip-no {
+        font-size: 22px;
+      }
+      .trip-details {
+        grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1.08fr);
+        row-gap: 7px;
+        column-gap: 10px;
+      }
+      .trip-row-top {
+        font-size: 12px;
+        letter-spacing: 0.06em;
+      }
+      .trip-row-bottom {
+        font-size: 11px;
+        letter-spacing: 0.05em;
+      }
+
+      /* Right Column Row 3: Compressed Stage + SkyMeta tucked bottom-right */
+      .stage-wrap {
+        grid-column: 2;
+        grid-row: 3;
+        position: relative;
+        align-self: end;
+        padding: 0;
+      }
+      .stage {
+        height: clamp(86px, 24.5vh, 106px);
+      }
+      .sky-layer {
+        inset: -12px 0 30px 0;
+      }
+      .celestial-body {
+        width: 36px;
+        height: 36px;
+      }
+      .celestial-sun {
+        width: 36px;
+        height: 36px;
+      }
+      .celestial-moon {
+        width: 32px;
+        height: 32px;
+      }
+      .train-rig {
+        width: 238px;
+        height: 80px;
+        margin-bottom: 16px;
+      }
+      .otter-avatar {
+        width: 64px;
+        bottom: 14px;
+        margin-left: -46px;
+      }
+      .rail-track {
+        bottom: 20px;
+      }
+      .rail-ties {
+        bottom: 15px;
+      }
+      .sky-meta {
+        position: absolute;
+        right: 2px;
+        bottom: 0;
+        margin-top: 0;
+        min-height: 11px;
+        line-height: 11px;
+        font-size: 9px;
+        text-align: right;
+        pointer-events: none;
+      }
+
+      /* Auto-hide bottom bar in landscape Home; overlay on double-tap, visible in Settings */
+      .app:not(.in-settings):not(.landscape-nav-open) .bottom-nav {
+        height: 0;
+        padding: 0;
+        margin: 0;
+        opacity: 0;
+        overflow: hidden;
+        pointer-events: none;
+      }
+      .app.landscape-nav-open:not(.in-settings) .bottom-nav,
+      .app.in-settings .bottom-nav {
+        height: auto;
+        opacity: 1;
+        pointer-events: auto;
+        overflow: visible;
+      }
+      .app.landscape-nav-open:not(.in-settings) .bottom-nav {
+        position: absolute;
+        bottom: max(env(safe-area-inset-bottom, 0px), 8px);
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 0;
+        z-index: 25;
+      }
+      .app.in-settings .bottom-nav {
+        transform: none;
+      }
+
+      /* Settings 2-column grid in landscape */
+      #view-settings {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+        gap: 12px;
+        padding: 4px 2px 12px;
+      }
     }
   </style>
 </head>
@@ -1894,6 +2078,12 @@
         const target = btn.dataset.view;
         document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b === btn));
         document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === `view-${target}`));
+        if (appEl) {
+          appEl.classList.toggle('in-settings', target === 'settings');
+          if (target === 'home') {
+            appEl.classList.remove('landscape-nav-open');
+          }
+        }
       });
     });
 
@@ -1924,7 +2114,16 @@
       btn.addEventListener('click', () => applyCleanMode(btn.dataset.val === 'on', true));
     });
 
-    // Double-tap Home view to toggle Clean Recording Mode (iOS touch + desktop dblclick)
+    // Double-tap Home view: in landscape toggle overlay nav bar; in portrait toggle Clean Mode
+    const landscapeMq = window.matchMedia('(orientation: landscape) and (max-height: 560px)');
+    function toggleHomeBar() {
+      if (landscapeMq.matches && appEl) {
+        const opened = appEl.classList.toggle('landscape-nav-open');
+        showCleanToast(opened ? 'Nav bar visible · Double-tap to hide' : 'Bottom bar hidden');
+      } else {
+        applyCleanMode(!state.cleanMode);
+      }
+    }
     if (viewHomeEl) {
       let lastTapTime = 0;
       viewHomeEl.addEventListener('touchend', (e) => {
@@ -1932,13 +2131,13 @@
         const now = Date.now();
         if (now - lastTapTime < 320) {
           lastTapTime = 0;
-          applyCleanMode(!state.cleanMode);
+          toggleHomeBar();
         } else {
           lastTapTime = now;
         }
       }, { passive: true });
       viewHomeEl.addEventListener('dblclick', () => {
-        applyCleanMode(!state.cleanMode);
+        toggleHomeBar();
       });
     }
 
